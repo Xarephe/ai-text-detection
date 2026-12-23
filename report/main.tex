@@ -1,18 +1,36 @@
-\documentclass{article}
+\documentclass[11pt]{article}
+\usepackage{iftex}
 \usepackage{amsmath,amssymb}
-\usepackage[T2A]{fontenc}
-\usepackage[utf8]{inputenc}
+\ifPDFTeX
+  \usepackage[T2A]{fontenc}
+  \usepackage[utf8]{inputenc}
+\else
+  \usepackage{fontspec}
+  \setmainfont{cmunrm.otf}[BoldFont=cmunbx.otf,ItalicFont=cmunti.otf,BoldItalicFont=cmunbi.otf]
+  \setsansfont{cmunss.otf}[BoldFont=cmunsx.otf]
+  \setmonofont{cmuntt.otf}
+\fi
 \usepackage[english,russian]{babel}
-\usepackage{graphicx,hyperref}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{graphicx,booktabs,xcolor,tikz,caption,enumitem}
+\usetikzlibrary{positioning,arrows.meta}
+\definecolor{accent}{HTML}{1F5FA8}
+\usepackage[colorlinks=true,allcolors=accent]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=4pt}
+\sloppy
+\emergencystretch=3em
 
 \title{Человек или нейросеть? Обнаружение сгенерированных текстов на русском языке}
 \author{Akzhol Amirkhan \and Ramazan Meirambekuly \and Adilet Yerbolatuly}
-\date{2026}
+\date{Декабрь 2026}
 
 \begin{document}
 \maketitle
 \begin{abstract}
-Мы решаем бинарную задачу соревнования RuATD 2022: определить, написан ли текст человеком или сгенерирован моделью. Сравниваются TF-IDF с логистической регрессией, дообученные трансформеры ruRoBERTa, RuBERT, ruBERT-large и XLM-R и их объединения. Объединение, выбранное по кросс-валидации на валидационной выборке, даёт accuracy 0.83100 на закрытом тесте: выше baseline организаторов (0.79666) и лучшего известного нам опубликованного результата (0.82995). Код: \url{https://github.com/Xarephe/ai-text-detection}.
+Мы решаем бинарную задачу соревнования RuATD 2022: определить, написан ли текст человеком или сгенерирован моделью. Сравниваются TF-IDF с логистической регрессией, дообученные трансформеры ruRoBERTa, RuBERT, ruBERT-large и XLM-R и их объединения. Объединение, выбранное по кросс-валидации на валидационной выборке, даёт accuracy 0.83100 на закрытом тесте: выше baseline организаторов (0.79666) и лучшего известного нам опубликованного результата (0.82995). Анализ ошибок показывает, что трудность задачи создают короткие тексты: на текстах до 50 слов accuracy равна 0.803, а на более длинных~--- 0.999, причём длинные машинные тексты выдают себя форматом.
+
+\smallskip\noindent\textbf{Код:} \url{https://github.com/Xarephe/ai-text-detection}
 \end{abstract}
 
 \section{Introduction}
@@ -29,24 +47,41 @@
 Код, часть запусков, отправка ответов на Kaggle, разметка 300 текстов и черновик отчёта подготовлены с помощью языковой модели Claude (Anthropic).
 
 \section{Related Work}
-Обзор методов обнаружения машинных текстов дан в~\cite{jawahar2020}. Статистический подход GLTR показывает, насколько вероятным было каждое слово для языковой модели~\cite{gehrmann2019}. В~\cite{ippolito2020} показано, что стратегии генерации, лучше всего обманывающие людей, легче обнаруживаются автоматически. Задачу определения конкретной модели-автора изучали в~\cite{uchendu2020}, а топологические признаки карт внимания~--- в~\cite{kushnareva2021}.
+\paragraph{Обнаружение машинных текстов.} Обзор методов дан в~\cite{jawahar2020}. Статистический подход GLTR показывает, насколько вероятным было каждое слово для языковой модели; с такой подсказкой доля подделок, найденных людьми, выросла с 54\% до 72\%~\cite{gehrmann2019}. В~\cite{ippolito2020} показано, что стратегии генерации, лучше всего обманывающие людей, легче обнаруживаются автоматически, а качество и людей, и моделей растёт с длиной текста; даже отрывки из нескольких предложений обманывают экспертов более чем в 30\% случаев. Мы наблюдаем ту же зависимость от длины (раздел~\ref{sec:errors}). Задачу определения конкретной модели-автора изучали в~\cite{uchendu2020}. Топологические признаки карт внимания превосходят базовые методы на величину до 10\% на трёх наборах данных~\cite{kushnareva2021}.
 
-Для русского языка проведено соревнование RuATD~\cite{ruatd2022}, позднее расширенное в корпус CoAT~\cite{coat2025}. Лучшие участники дообучали модели семейства BERT (в частности mDeBERTa и русскую RoBERTa); ансамбли помогали, но одиночные модели оставались конкурентными. Победитель бинарной задачи (MSU) объединил пять трансформеров логистической регрессией~\cite{maloyan2022}. Результаты приведены в табл.~\ref{tab:prior}.
-\begin{table}[h]\centering
-\begin{tabular}{lc}\hline
-Участник & Accuracy (private test)\\ \hline
+\paragraph{Русский язык.} Главное соревнование по этой задаче для русского языка~--- RuATD~\cite{ruatd2022}. Позднее его данные расширили и выпустили как корпус CoAT~\cite{coat2025}. Лучшие участники дообучали модели семейства BERT (в частности mDeBERTa и русскую RoBERTa); ансамбли помогали, но одиночные модели оставались конкурентными. Победитель бинарной задачи (MSU) объединил пять трансформеров логистической регрессией, обучив каждый в 5-блочной кросс-валидации; лучшая одиночная модель, XLM-RoBERTa-large, дала 0.81708, ruBERT-large~--- 0.80154, ансамбль~--- 0.82995~\cite{maloyan2022}. Мы используем ту же идею мета-классификатора, но другой состав: символьные признаки TF-IDF, ruRoBERTa-large с тремя seed и по одному обучению вместо пяти блоков. Результаты приведены в табл.~\ref{tab:prior}.
+\begin{table}[ht]\centering
+\begin{tabular}{lc}\toprule
+Участник & Accuracy (private test)\\ \midrule
 MSU & 0.82995\\
 Igor & 0.82725\\
 Orzhan & 0.82629\\
 mariananieva & 0.82427\\
 Ivan Zakharov & 0.82294\\
 BERT (baseline организаторов) & 0.79666\\
-Люди (оценка на подвыборке) & 0.66666\\ \hline
+Люди (оценка на подвыборке) & 0.66666\\ \bottomrule
 \end{tabular}
 \caption{Опубликованные результаты бинарной задачи~\cite{ruatd2022}.}\label{tab:prior}
 \end{table}
 
 \section{Model Description}
+Общая схема решения показана на рис.~\ref{fig:scheme}.
+\begin{figure}[ht]\centering
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[font=\small,box/.style={draw=accent!70,rounded corners=2pt,align=center,minimum height=8mm,text width=36mm},>={Stealth[length=2mm]}]
+\node[box,text width=20mm,fill=black!4] (x) {Текст};
+\node[box,right=14mm of x,yshift=18mm] (a) {TF-IDF + LogReg};
+\node[box,right=14mm of x,yshift=6mm] (b) {ruRoBERTa-large\\seed 1, 2, 3};
+\node[box,right=14mm of x,yshift=-6mm] (c) {ruBERT-large};
+\node[box,right=14mm of x,yshift=-18mm] (d) {RuBERT-base};
+\node[box,right=70mm of x,text width=34mm,fill=accent!10] (m) {Логистическая\\регрессия по логитам};
+\node[box,right=8mm of m,text width=22mm,fill=black!4] (y) {Человек\\или машина};
+\foreach \n in {a,b,c,d} {\draw[->] (x.east) -- (\n.west); \draw[->] (\n.east) -- (m.west);}
+\draw[->] (m) -- (y);
+\end{tikzpicture}}
+\caption{Итоговое решение: шесть моделей и мета-классификатор.}\label{fig:scheme}
+\end{figure}
+
 \textbf{TF-IDF.} Признаки по словам (1--2-граммы) и символам (2--4-граммы), логистическая регрессия.
 
 \textbf{Трансформеры.} ruRoberta-large~\cite{liu2019,zmitrovich2023}, ruBERT-large~\cite{zmitrovich2023}, RuBERT-base~\cite{kuratov2019} и XLM-RoBERTa-base~\cite{conneau2020} дообучаются на двух классах. ruRoberta-large обучена трижды с разными seed (1, 2, 3). Скорость обучения слоя $l$ из $L$ равна $\eta_l = \eta \cdot 0.95^{\,L+1-l}$: нижние слои меняются медленнее~\cite{howard2018}.
@@ -55,27 +90,28 @@ BERT (baseline организаторов) & 0.79666\\
 
 \section{Dataset}
 Используются данные бинарной задачи RuATD 2022~\cite{ruatd2022}, доступные на \url{https://www.kaggle.com/competitions/ruatd-2022-bi}. Человеческие тексты взяты из Национального корпуса русского языка, социальных сетей, Википедии, новостей, дневников проекта <<Прожито>> и стратегических документов. Машинные тексты получены 13 генераторами в задачах перевода, обратного перевода, перефразирования, упрощения, суммаризации и свободной генерации.
-\begin{table}[h]\centering
-\begin{tabular}{lccc}\hline
- & Train & Valid & Test\\ \hline
+\begin{table}[ht]\centering
+\begin{tabular}{lccc}\toprule
+ & Train & Valid & Test\\ \midrule
 Всего & 129\,066 & 21\,511 & 64\,533\\
 Человек & 64\,535 & 10\,756 & --\\
-Машина & 64\,531 & 10\,755 & --\\ \hline
+Машина & 64\,531 & 10\,755 & --\\ \bottomrule
 \end{tabular}
-\caption{Размеры выборок. Метки теста скрыты.}
+\caption{Размеры выборок. Метки теста скрыты.}\label{tab:data}
 \end{table}
-Классы сбалансированы. Тексты короткие: в среднем 31 слово, медиана 14 слов, 95-й процентиль около 97 слов. CoAT~\cite{coat2025} не используется для обучения, так как расширяет RuATD и может содержать тестовые тексты.
+
+Размеры выборок приведены в табл.~\ref{tab:data}. Классы сбалансированы. Тексты короткие: в среднем 31 слово, медиана 14 слов, 95-й процентиль около 97 слов. CoAT~\cite{coat2025} не используется для обучения, так как расширяет RuATD и может содержать тестовые тексты. Пустых текстов нет, тексты валидации в обучающей выборке не встречаются.
 
 \subsection{Разметка признаков машинного текста}
 Мы дополнительно разметили 300 текстов валидации (по 150 каждого класса, случайная выборка с seed 42). \textbf{Разметку выполнила языковая модель Claude (Anthropic), а не люди}, за один проход и без доступа к меткам классов. Для каждого текста указаны один основной видимый признак (повтор; оборванная или бессвязная фраза; фактическая нелепость или противоречие; явных признаков нет) и вердикт <<человек>> или <<машина>>. Согласие разметчиков не измерялось, поэтому разметка субъективна; эти тексты не используются для обучения. В репозитории лежат только идентификаторы и метки (\texttt{annotation/ruatd\_signs.csv}).
-\begin{table}[h]\centering
-\begin{tabular}{lcccc}\hline
-Признак & Человек & Машина & Acc. вердикта Claude & Acc. TF-IDF\\ \hline
+\begin{table}[ht]\centering
+\begin{tabular}{lcccc}\toprule
+Признак & Человек & Машина & Acc. вердикта Claude & Acc. TF-IDF\\ \midrule
 Нет явных признаков & 137 & 65 & 0.683 & 0.693\\
 Оборванный, бессвязный & 9 & 46 & 0.836 & 0.709\\
 Фактическая нелепость & 2 & 22 & 0.917 & 0.833\\
-Повтор & 2 & 17 & 0.895 & 0.632\\ \hline
-Всего (300) & 150 & 150 & 0.743 & 0.703\\ \hline
+Повтор & 2 & 17 & 0.895 & 0.632\\ \midrule
+Всего (300) & 150 & 150 & 0.743 & 0.703\\ \bottomrule
 \end{tabular}
 \caption{Разметка и качество на тех же 300 текстах.}\label{tab:signs}
 \end{table}
@@ -93,31 +129,74 @@ AdamW, weight decay 0.01, линейный warm-up 6\% шагов, 2 эпохи,
 TF-IDF с логистической регрессией и BERT baseline организаторов (табл.~\ref{tab:prior}).
 
 \section{Results}
-\begin{table}[h]\centering
-\begin{tabular}{lccc}\hline
-Подход & Valid & Test private & Test public\\ \hline
+Итоговое объединение получило 0.83100 на закрытом тесте (табл.~\ref{tab:results}, рис.~\ref{fig:results}).
+\begin{table}[ht]\centering
+\begin{tabular}{lccc}\toprule
+Подход & Valid & Test private & Test public\\ \midrule
 TF-IDF + LogReg & 0.7100 & 0.71264 & 0.70582\\
 ruRoBERTa-large (seed 1) & 0.8243 & 0.81873 & 0.82501\\
 ruRoBERTa-large (seed 2) & 0.8261 & -- & --\\
 ruRoBERTa-large (seed 3) & 0.8287 & -- & --\\
 RuBERT-base & 0.8131 & 0.80221 & 0.80744\\
 ruBERT-large & 0.8005 & 0.79570 & 0.79867\\
-XLM-R-base & 0.7977 & 0.79508 & 0.79628\\ \hline
+XLM-R-base & 0.7977 & 0.79508 & 0.79628\\ \midrule
 TF-IDF + ruRoBERTa + RuBERT (A) & 0.8347 & 0.82864 & 0.83313\\
 A + XLM-R & 0.8337 & 0.82883 & 0.83335\\
 A + ruBERT-large & 0.8362 & 0.82948 & 0.83502\\
-\textbf{A + ruBERT-large + seed 2, 3 (выбрано)} & \textbf{0.8377} & \textbf{0.83100} & \textbf{0.83651}\\ \hline
-MSU, лучший опубликованный & -- & 0.82995 & --\\ \hline
+\textbf{A + ruBERT-large + seed 2, 3 (выбрано)} & \textbf{0.8377} & \textbf{0.83100} & \textbf{0.83651}\\ \midrule
+MSU, лучший опубликованный & -- & 0.82995 & --\\ \bottomrule
 \end{tabular}
-\caption{Наши результаты (accuracy). Прочерк: на тест отдельно не отправлялось или не опубликовано.}
+\caption{Наши результаты (accuracy). Прочерк: на тест отдельно не отправлялось или не опубликовано.}\label{tab:results}
 \end{table}
 
 Кросс-валидация мета-классификатора: A~--- 0.8346, A + XLM-R~--- 0.8338, A + ruBERT-large~--- 0.8362, A + ruBERT-large + XLM-R~--- 0.8361, A + seed 2, 3~--- 0.8361, A + ruBERT-large + seed 2, 3~--- 0.8372, все модели вместе~--- 0.8372 (без улучшения). Поэтому выбран вариант A + ruBERT-large + seed 2, 3.
 
-\begin{figure}[h]\centering
-\includegraphics[width=0.85\linewidth]{kaggle_scores.jpg}
-\caption{Оценки наших отправок на Kaggle (late submission).}
+\begin{figure}[ht]\centering
+\includegraphics[width=0.86\linewidth]{figures/results.pdf}
+\caption{Accuracy на закрытом тесте. Синим выделен итоговый вариант.}\label{fig:results}
 \end{figure}
+
+\subsection{Error analysis}\label{sec:errors}
+Ошибки разобраны на валидации по предсказаниям итогового объединения вне обучающих блоков (5 блоков), accuracy 0.8369. Модель ошиблась на 3508 текстах из 21\,511: 1861 машинный текст принят за человеческий и 1647 человеческих~--- за машинные. На 4.9\% текстов ошибаются все шесть моделей сразу, поэтому объединением этих же моделей такие случаи исправить трудно.
+
+\begin{figure}[ht]\centering
+\includegraphics[width=\linewidth]{figures/errors.pdf}
+\caption{Слева: accuracy в зависимости от длины текста. Справа: уверенность модели и доля верных ответов.}\label{fig:errors}
+\end{figure}
+
+\textbf{Длина.} На текстах до 5 слов accuracy равна 0.735, на текстах от 51 слова~--- 0.999 (рис.~\ref{fig:errors}). Длинных текстов 3729 (17\%), на остальных 17\,782 accuracy составляет 0.803.
+
+\textbf{Особенность данных.} Почти безошибочный результат на длинных текстах частично объясняется их форматом (табл.~\ref{tab:artefacts}). Правило <<есть перевод строки~--- значит, машина>> даёт на них 0.952 без всякой модели. На коротких текстах то же правило бесполезно (0.490). Значит, высокую точность на длинных текстах нельзя переносить на тексты других источников.
+\begin{table}[ht]\centering
+\begin{tabular}{lcc}\toprule
+Тексты длиннее 50 слов & Человек & Машина\\ \midrule
+Содержат перевод строки & 6.3\% & 96.7\%\\
+Заканчиваются знаком конца предложения & 92.0\% & 9.8\%\\ \bottomrule
+\end{tabular}
+\caption{Признаки формата, выдающие длинные машинные тексты (валидация).}\label{tab:artefacts}
+\end{table}
+
+\textbf{Уверенность.} Вероятности хорошо откалиброваны: при уверенности от 0.9 верны 98.0\% ответов (это 49\% текстов), при уверенности 0.5--0.6~--- 54.7\%. На практике тексты с низкой уверенностью можно передавать человеку.
+
+\textbf{Примеры.} В табл.~\ref{tab:examples} показаны ошибки с высокой уверенностью. Часто это короткие фразы без контекста: сухое перечисление похоже на машинный текст, а гладкая реплика диалога~--- на человеческий.
+\begin{table}[ht]\centering\small
+\begin{tabular}{p{0.56\linewidth}ccc}\toprule
+Текст & Верно & Ответ & Уверенность\\ \midrule
+Цвет полос сверху вниз имеет следующий узор: белый, красный, синий, белый, красный, синий, белый, красный. & человек & машина & 0.992\\
+Создательница Ждуна показала прообраз его женской версии - Ждуни. & человек & машина & 0.964\\ \midrule
+-- Что бы ты ни сказал, -- ответил Денис. & машина & человек & 0.991\\
+Начал записывать ответ— цифра в кружочке постоянно повторяется! Это нормально? & машина & человек & 0.976\\ \bottomrule
+\end{tabular}
+\caption{Примеры уверенных ошибок на валидации.}\label{tab:examples}
+\end{table}
+
+\subsection{Limitations}
+\begin{itemize}
+\item Преимущество над первым местом меньше стандартной ошибки и статистически не значимо.
+\item Генераторы RuATD выпущены не позднее 2022 года; на текстах современных языковых моделей решение не проверялось.
+\item Часть качества на длинных текстах связана с форматом данных, а не со стилем текста.
+\item Разметка 300 текстов выполнена языковой моделью, а не людьми.
+\end{itemize}
 
 \section{Conclusion}
 Дообученный ruRoBERTa-large (0.81873) намного сильнее TF-IDF (0.71264) и превосходит BERT baseline организаторов (0.79666). Объединение с RuBERT и TF-IDF добавляет ещё около 0.01 и даёт 0.82864. ruBERT-large сама по себе слабее (0.79570), но ошибается на других текстах и повышает результат объединения до 0.82948. Ещё два запуска ruRoBERTa-large с другими seed дают 0.83100. Веса мета-классификатора: ruRoBERTa 0.116, 0.136 и 0.221 (seed 1, 2, 3), ruBERT-large 0.209, RuBERT 0.206, TF-IDF 0.060.
@@ -126,6 +205,16 @@ MSU, лучший опубликованный & -- & 0.82995 & --\\ \hline
 
 Разбор размеченных примеров показывает, что значительная часть машинных текстов не имеет видимых признаков: разметчик-LLM не заметил ничего подозрительного у 43\% из них. На текстах без явных признаков accuracy ruRoBERTa равна 0.782, а на оборванных и бессвязных~--- 0.855. Возможные направления дальнейшей работы: добавить более сильные модели, например семейства DeBERTa.
 
-\bibliographystyle{plain}
+\bibliographystyle{apalike}
 \bibliography{lit}
+
+\clearpage
+\appendix
+\section{Воспроизведение и подтверждение результата}
+Все команды приведены в README репозитория. Обучение одной модели запускается через \texttt{src/train.py}, выбор состава объединения~--- \texttt{scripts/compare\_ensembles.py}, анализ ошибок и графики~--- \texttt{scripts/error\_analysis.py}. Вероятности всех моделей на валидации и тесте лежат в \texttt{results/}, поэтому объединение можно повторить без GPU. Тексты соревнования в репозиторий не входят, их нужно скачать с Kaggle.
+
+\begin{figure}[ht]\centering
+\includegraphics[width=0.72\linewidth]{kaggle_scores.jpg}
+\caption{Все девять отправок на Kaggle после окончания соревнования.}
+\end{figure}
 \end{document}
