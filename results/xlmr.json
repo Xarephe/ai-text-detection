@@ -1,0 +1,28 @@
+{
+  "name": "xlmr",
+  "model": "xlm-roberta-base",
+  "epochs": 2,
+  "batch_size": 32,
+  "max_len": 192,
+  "lr": 2e-05,
+  "layer_decay": 0.95,
+  "seed": 1,
+  "limit": null,
+  "history": [
+    {
+      "accuracy": 0.7832,
+      "macro_f1": 0.7828,
+      "roc_auc": 0.8835
+    },
+    {
+      "accuracy": 0.7977,
+      "macro_f1": 0.7977,
+      "roc_auc": 0.8941
+    }
+  ],
+  "valid": {
+    "accuracy": 0.7977,
+    "macro_f1": 0.7977,
+    "roc_auc": 0.8941
+  }
+}

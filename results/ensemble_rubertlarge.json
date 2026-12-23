@@ -1,0 +1,25 @@
+{
+  "runs": [
+    "rubert",
+    "ruroberta",
+    "tfidf",
+    "rubertlarge"
+  ],
+  "weights": [
+    0.219,
+    0.439,
+    0.061,
+    0.225
+  ],
+  "cv_accuracy": {
+    "base": 0.8346,
+    "base+xlmr": 0.8338,
+    "base+rubertlarge": 0.8362,
+    "all": 0.8361
+  },
+  "valid": {
+    "accuracy": 0.8362,
+    "macro_f1": 0.8362,
+    "roc_auc": 0.9262
+  }
+}

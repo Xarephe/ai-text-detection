@@ -1,0 +1,28 @@
+{
+  "name": "rubert",
+  "model": "DeepPavlov/rubert-base-cased",
+  "epochs": 2,
+  "batch_size": 32,
+  "max_len": 192,
+  "lr": 2e-05,
+  "layer_decay": 0.95,
+  "seed": 1,
+  "limit": null,
+  "history": [
+    {
+      "accuracy": 0.8013,
+      "macro_f1": 0.8006,
+      "roc_auc": 0.8993
+    },
+    {
+      "accuracy": 0.8131,
+      "macro_f1": 0.8126,
+      "roc_auc": 0.9065
+    }
+  ],
+  "valid": {
+    "accuracy": 0.8131,
+    "macro_f1": 0.8126,
+    "roc_auc": 0.9065
+  }
+}

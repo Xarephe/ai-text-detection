@@ -1,0 +1,19 @@
+{
+  "runs": [
+    "rubert",
+    "ruroberta",
+    "tfidf",
+    "xlmr"
+  ],
+  "weights": [
+    0.283,
+    0.501,
+    0.063,
+    0.061
+  ],
+  "valid": {
+    "accuracy": 0.8337,
+    "macro_f1": 0.8337,
+    "roc_auc": 0.9244
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "rubertlarge",
+  "model": "ai-forever/ruBert-large",
+  "epochs": 2,
+  "batch_size": 32,
+  "max_len": 192,
+  "lr": 1e-05,
+  "layer_decay": 0.95,
+  "seed": 1,
+  "limit": null,
+  "history": [
+    {
+      "accuracy": 0.7943,
+      "macro_f1": 0.7936,
+      "roc_auc": 0.893
+    },
+    {
+      "accuracy": 0.8005,
+      "macro_f1": 0.7995,
+      "roc_auc": 0.8996
+    }
+  ],
+  "valid": {
+    "accuracy": 0.8005,
+    "macro_f1": 0.7995,
+    "roc_auc": 0.8996
+  }
+}

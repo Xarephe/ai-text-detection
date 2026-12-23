@@ -1,0 +1,28 @@
+{
+  "name": "ruroberta_s2",
+  "model": "ai-forever/ruRoberta-large",
+  "epochs": 2,
+  "batch_size": 32,
+  "max_len": 192,
+  "lr": 1e-05,
+  "layer_decay": 0.95,
+  "seed": 2,
+  "limit": null,
+  "history": [
+    {
+      "accuracy": 0.8139,
+      "macro_f1": 0.8127,
+      "roc_auc": 0.9115
+    },
+    {
+      "accuracy": 0.8261,
+      "macro_f1": 0.8259,
+      "roc_auc": 0.9183
+    }
+  ],
+  "valid": {
+    "accuracy": 0.8261,
+    "macro_f1": 0.8259,
+    "roc_auc": 0.9183
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "model": "tfidf+logreg",
+  "valid": {
+    "accuracy": 0.71,
+    "macro_f1": 0.7099,
+    "roc_auc": 0.7958
+  }
+}
