@@ -15,6 +15,7 @@
     "ruroberta_s3": 0.8681,
     "xlmr": 0.5812
   },
+  "accuracy_over_23_words": 0.9594,
   "by_length_words": {
     "1–5": {
       "n": 1924,
