@@ -70,11 +70,16 @@ for name, mask in (("long", long), ("short", ~long)):
         "closed_machine": round(float(closed[mask & (y == 1)].mean()), 4),
         "newline_rule_accuracy": round(float((newline[mask] == (y[mask] == 1)).mean()), 4)}
 
+# How many errors of each model are repeated by ruRoBERTa-large (seed 1)?
+wrong = {r: (np.load(RESULTS / f"{r}.valid.npy") >= 0.5) != (y == 1) for r in runs + ["xlmr"]}
+overlap = {r: round(float(wrong["ruroberta"][w].mean()), 4) for r, w in wrong.items() if r != "ruroberta"}
+
 tn, fp, fn, tp = confusion_matrix(y, p >= 0.5).ravel()
 report = {"oof_accuracy": round(float(hit.mean()), 4),
           "confusion": {"human_as_human": int(tn), "human_as_machine": int(fp),
                         "machine_as_human": int(fn), "machine_as_machine": int(tp)},
           "all_runs_wrong": round(float(((probs >= 0.5) != (y[:, None] == 1)).all(axis=1).mean()), 4),
+          "errors_shared_with_ruroberta": overlap,
           "by_length_words": {k: {"n": int(r["size"]), "accuracy": round(float(r["mean"]), 4)} for k, r in by_len.iterrows()},
           "by_confidence": {k: {"n": int(r["size"]), "accuracy": round(float(r.accuracy), 4),
                                 "mean_confidence": round(float(r.confidence), 4)} for k, r in by_conf.iterrows()},
