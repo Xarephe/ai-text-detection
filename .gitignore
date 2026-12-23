@@ -1,5 +1,4 @@
 data/
-results/*.npy
 models/
 __pycache__/
 submission_*.csv
