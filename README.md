@@ -1,7 +1,7 @@
 # Человек или нейросеть?
 
 **Обнаружение сгенерированных текстов на русском языке, соревнование [RuATD 2022](https://www.kaggle.com/competitions/ruatd-2022-bi).**
-Итоговый проект курса NLP, осень 2026. Авторы: Akzhol Amirkhan, Ramazan Meirambekuly, Adilet Yerbolatuly.
+Итоговый проект курса NLP, осень 2026. Авторы: Akzhol Amirkhan, Ramazan Meirambekuly, Adilet Erbolatuly.
 
 📄 **[Отчёт (PDF)](report/report.pdf)** · 🗂 [Описание данных](DATASET_CARD.md) · 📊 [Результаты](results/) · 📓 [Ноутбуки](notebooks/)
 
@@ -101,6 +101,6 @@ python src/train.py --name ruroberta_s3 --epochs 2 --seed 3
 ## Авторы
 - **Akzhol Amirkhan:** выбор темы, запуск обучения моделей в Google Colab, решения по ходу работы, подготовка проекта к сдаче.
 - **Ramazan Meirambekuly:** помощь с датасетом и выбором модели.
-- **Adilet Yerbolatuly:** помощь в развитии модели и улучшении результата, чтобы превзойти первое место соревнования.
+- **Adilet Erbolatuly:** помощь в развитии модели и улучшении результата, чтобы превзойти первое место соревнования.
 
 Код, часть запусков, отправка ответов на Kaggle, разметка 300 текстов и черновик отчёта подготовлены с помощью языковой модели Claude (Anthropic).
